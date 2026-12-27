@@ -1,13 +1,21 @@
-# Compiled objects
+# Compiled objects and executables
 *.o
-
-# Compiled executables
 /gauntlet
 /test_config
+/test_cipher
+/test_message
+/test_key_store
 
 # Build output
 /dist/
 
-# Debug output
-core
-core.*
+# Test-generated configuration
+/tests/.gauntlet-test-config.conf
+
+# Local secret material (never commit keys)
+*.key
+*.keybin
+
+# Local Gauntlet key store and encrypted outputs
+.gauntlet/
+*.gnt

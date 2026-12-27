@@ -363,5 +363,5 @@ void config_print(const gauntlet_config_t *config)
     printf("Verbosity       : %s\n", config_verbosity_name(config->verbosity));
     printf("Interface       : %s\n", config_interface_name(config->interface_mode));
     printf("Block size      : 128 bits (fixed in this prototype)\n");
-    printf("Cipher status   : not implemented yet\n\n");
+    printf("Cipher status   : experimental single-block transform only\n\n");
 }

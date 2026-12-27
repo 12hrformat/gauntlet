@@ -1,126 +1,112 @@
-# Gauntlet — Stage 01
+# Gauntlet — Stage 03
 
-Gauntlet is an experimental C cryptography-learning project. This archive contains **Stage 01 only**: configuration handling, an interactive settings menu, command-line configuration overrides, and configuration tests.
+Gauntlet v0.3.0-stage03 is an experimental C project for learning how cryptographic components fit together. Stage 03 adds an interactive text workflow, automatic local key discovery/creation, a 12-byte random nonce, and a counter-mode message wrapper around the custom 128-bit Feistel block transform.
 
-**There is no encryption or decryption implementation in this stage.** The key-size and round-count settings are configuration scaffolding for future experiments. They do not currently control a cipher and must not be interpreted as security guarantees.
+> **Security warning:** Gauntlet's cipher and message format are custom, unaudited, and unauthenticated. They are not suitable for real messages, files, credentials, or other secrets. The counter-mode wrapper supports arbitrary-length text but does not detect tampering. Round-trip tests are correctness tests, not evidence of cryptographic security. Use a reviewed authenticated-encryption library for anything important.
 
 ## Requirements
 
-- Linux (developed for Arch Linux)
-- A C compiler such as GCC or Clang
+- Linux with the `getrandom()` system call (Arch Linux is supported)
+- GCC or Clang
 - GNU Make
 
-No external cryptographic library is used or required for Stage 01.
+No external cryptographic library is used. The kernel supplies random bytes through `getrandom()`; Gauntlet implements the experimental block transform and message wrapper itself.
 
-## Build
-
-From the project directory:
+## Build and test
 
 ```sh
 make
-```
-
-Run the interactive menu:
-
-```sh
-./gauntlet
-```
-
-Run the configuration tests:
-
-```sh
 make test
 ```
 
-Remove generated binaries and object files:
+Remove generated files:
 
 ```sh
 make clean
 ```
 
-## Defaults
+## Interactive message workflow
 
-| Setting | Default | Allowed values |
-|---|---:|---|
-| Master key size | 256 bits | 128, 192, 256 |
-| Rounds | 32 | 8–64 |
-| Output format | `hex` | `hex`, `binary` |
-| Verbosity | `normal` | `quiet`, `normal`, `debug` |
-| Interface mode | `both` | `interactive`, `cli`, `both` |
-| Block size | 128 bits | Fixed in this prototype |
-
-These are preliminary interface defaults, not validated cipher parameters.
-
-## Configuration file
-
-Gauntlet looks for its user configuration at:
-
-```text
-$XDG_CONFIG_HOME/gauntlet/config.conf
-```
-
-If `XDG_CONFIG_HOME` is not set, it uses:
-
-```text
-$HOME/.config/gauntlet/config.conf
-```
-
-An example is provided at `config/gauntlet.conf.example`. The application creates missing parent directories when saving from the menu or with `--save-config`.
-
-Example configuration:
-
-```ini
-key_size = 256
-rounds = 32
-output_format = hex
-verbosity = normal
-interface_mode = both
-```
-
-Precedence is: built-in defaults, then the configuration file, then command-line overrides.
-
-## Command-line options
+Start Gauntlet:
 
 ```sh
-./gauntlet --help
-./gauntlet --version
-./gauntlet --show-config
-./gauntlet --key-size 192 --rounds 40 --show-config
-./gauntlet --format binary --verbosity debug --show-config
-./gauntlet --reset-config --show-config
-./gauntlet --reset-config --save-config
-./gauntlet --config ./my-gauntlet.conf --show-config
+./gauntlet
 ```
 
-Settings changed through command-line options are temporary unless `--save-config` is also supplied.
+Choose **Encrypt a message**, enter a line of text, and choose 128, 192, or 256 bits. Press Enter to use the configured default key size. Gauntlet prints the UTF-8 input bytes as hexadecimal before encrypting.
 
-The `interface_mode` setting controls startup behavior when Gauntlet is launched without command-line options. `cli` skips the interactive menu; `interactive` and `both` start it. Command-line configuration options remain available in every mode.
+For the selected key size, Gauntlet looks for a key in:
 
-## Current menu
+```text
+~/.gauntlet/gauntlet-128.key
+~/.gauntlet/gauntlet-192.key
+~/.gauntlet/gauntlet-256.key
+```
 
-- View configuration
-- Edit key size, rounds, output format, verbosity, and interface mode
-- Save configuration
-- Restore built-in defaults in memory
+If a matching key does not exist, Gauntlet creates `~/.gauntlet/` with owner-only directory permissions and generates a key using Linux `getrandom()`. Key files are created with mode `0600`. The original project-local `./gauntlet.key` is detected and imported into `~/.gauntlet/` when its byte length matches the chosen key size. It is not deleted from the project directory.
 
-Restoring defaults in the menu does not write the file until **Save configuration** is selected.
+Gauntlet prints the complete message envelope as hexadecimal. Copy the entire line. Choose **Decrypt a message** and paste the envelope to recover the message. The envelope stores its format marker, key size, round count, nonce, and ciphertext length, so decryption reads those settings from the envelope and looks up the matching local key. Decryption does not create a replacement key if the original key is missing.
 
-## Project status
+The key size is selected per key file. The round count comes from the saved Gauntlet configuration at encryption time and is embedded in the envelope for decryption.
 
-| Component | Status |
-|---|---|
-| Configuration defaults and validation | Implemented |
-| Configuration file load/save | Implemented |
-| Interactive settings menu | Implemented |
-| Command-line overrides | Implemented |
-| Configuration tests | Implemented |
-| Secure entropy and key generation | Not implemented |
-| Key schedule | Not implemented |
-| Feistel cipher | Not implemented |
-| Message/file encryption | Not implemented |
-| Decryption | Not implemented |
-| Authentication | Not implemented |
+## Message envelope format
 
-## Security note
+The current experimental format is:
 
-This is a learning scaffold, not an encryption program. Do not use it to protect real data. A custom cipher needs careful design, test vectors, independent review, and substantial cryptanalysis before any security claim is justified. Debug output must never expose secret key material when cryptographic functionality is added.
+| Offset | Size | Field |
+|---:|---:|---|
+| 0 | 4 bytes | Magic/version marker `GNT1` |
+| 4 | 2 bytes | Master-key size in bits, big-endian |
+| 6 | 1 byte | Round count |
+| 7 | 1 byte | Nonce length (12) |
+| 8 | 12 bytes | Random nonce |
+| 20 | 4 bytes | Plaintext length, big-endian |
+| 24 | variable | Ciphertext bytes |
+
+The message wrapper uses a counter-style construction: the nonce and a 32-bit big-endian counter form each 128-bit input block; the custom block transform encrypts that block to produce a keystream, which is XORed with message bytes. The last partial block is handled without padding.
+
+**This is not authenticated encryption.** Changing ciphertext bits changes the corresponding decrypted plaintext bits, and the application cannot reliably detect tampering or a wrong key. The format is an educational stepping stone only. Do not use it to protect real data.
+
+## Configuration defaults
+
+| Setting | Default | Allowed values | Current effect |
+|---|---:|---|---|
+| Master key size | 256 bits | 128, 192, 256 | Selects the local key file used for encryption |
+| Rounds | 32 | 8–64 | Controls the experimental block transform |
+| Output format | `hex` | `hex`, `binary` | Controls block CLI output representation |
+| Verbosity | `normal` | `quiet`, `normal`, `debug` | Controls non-secret status output |
+| Interface mode | `both` | `interactive`, `cli`, `both` | Controls normal startup |
+| Block size | 128 bits | Fixed | Internal block width |
+
+These are experimental parameters, not security levels. More rounds or a larger key do not make this custom construction safe.
+
+## Existing block-level commands
+
+The earlier single-block commands remain available for primitive testing:
+
+```sh
+./gauntlet keygen --out ./temporary.key --key-size 256
+./gauntlet encrypt-block --key-file ./temporary.key --input 00112233445566778899aabbccddeeff
+./gauntlet decrypt-block --key-file ./temporary.key --input YOUR_32_HEX_CHARACTER_CIPHERTEXT
+```
+
+They operate on exactly one 16-byte block and do not use the interactive key store.
+
+## Experimental construction
+
+- Block width: 128 bits, split into two 64-bit halves.
+- Structure: custom Feistel network.
+- Master-key sizes: 128, 192, or 256 bits.
+- Round count: configurable from 8 through 64.
+- Round-key derivation and round function: custom non-cryptographic mixing operations.
+- Message wrapper: nonce-plus-counter keystream XOR, without authentication.
+
+The round function uses a SplitMix-style integer avalanche finalizer. That is not a cryptographic pseudorandom function or hash. The construction has not received cryptanalysis.
+
+## Tests
+
+`make test` runs configuration tests, block-cipher regression and round-trip tests, message envelope round-trip tests, key-store tests, CLI tests, and an interactive encrypt/decrypt integration test. These tests establish basic program behaviour, not security.
+
+## CI
+
+GitHub Actions runs `make` and `make test` on pushes and pull requests. The workflow can publish the Linux executable as a short-lived workflow artifact.

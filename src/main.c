@@ -1,6 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "config.h"
+#include "crypto_cli.h"
+#include "message_ui.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -10,7 +12,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#define GAUNTLET_VERSION "0.1.0-stage01"
+#define GAUNTLET_VERSION "0.3.0-stage03"
 #define INPUT_SIZE 128U
 #define PATH_BUFFER_SIZE 4096U
 
@@ -163,7 +165,7 @@ static void print_banner(void)
 {
     (void)printf("==========================================\n");
     (void)printf("               GAUNTLET\n");
-    (void)printf("       Experimental C project\n");
+    (void)printf("       Experimental C cryptography project\n");
     (void)printf("             %s\n", GAUNTLET_VERSION);
     (void)printf("==========================================\n");
 }
@@ -171,8 +173,8 @@ static void print_banner(void)
 static void print_help(const char *program)
 {
     (void)printf("Usage: %s [options]\n\n", program);
-    (void)printf("Stage 01 implements configuration and the interactive settings menu.\n");
-    (void)printf("Encryption and decryption are not implemented yet.\n\n");
+    (void)printf("Interactive text encryption/decryption and an experimental custom transform are available.\n");
+    (void)printf("The custom cipher and message wrapper are unauthenticated and must not protect real data.\n\n");
     (void)printf("Options:\n");
     (void)printf("  --help                  Show this help\n");
     (void)printf("  --version               Show version\n");
@@ -185,6 +187,11 @@ static void print_help(const char *program)
     (void)printf("  --show-config           Print effective configuration\n");
     (void)printf("  --save-config           Save effective configuration\n");
     (void)printf("  --reset-config          Start from built-in defaults\n\n");
+    (void)printf("Interactive message workflow:\n");
+    (void)printf("  %s                  Start the encrypt/decrypt menu\n", program);
+    (void)printf("  %s keygen --out KEYFILE [--key-size 128|192|256]\n", program);
+    (void)printf("  %s encrypt-block --key-file KEYFILE --input 32_HEX_CHARS [--rounds N]\n", program);
+    (void)printf("  %s decrypt-block --key-file KEYFILE --input 32_HEX_CHARS [--rounds N]\n\n", program);
     (void)printf("Examples:\n");
     (void)printf("  %s\n", program);
     (void)printf("  %s --key-size 192 --rounds 40 --show-config\n", program);
@@ -407,12 +414,16 @@ static void interactive_menu(gauntlet_config_t *config, const char *config_path)
     unsigned int choice;
 
     print_banner();
+    (void)puts("WARNING: Gauntlet's custom cipher is experimental and unauthenticated.");
+    (void)puts("Do not use it to protect real secrets or important files.");
 
     for (;;) {
-        (void)puts("\n[1] View configuration");
-        (void)puts("[2] Settings");
-        (void)puts("[3] Save configuration");
-        (void)puts("[4] Reset defaults (in memory)");
+        (void)puts("\n[1] Encrypt a message");
+        (void)puts("[2] Decrypt a message");
+        (void)puts("[3] View configuration");
+        (void)puts("[4] Settings");
+        (void)puts("[5] Save configuration");
+        (void)puts("[6] Reset defaults (in memory)");
         (void)puts("[0] Exit");
 
         if (!read_line("\nGauntlet> ", input, sizeof(input))) {
@@ -427,15 +438,21 @@ static void interactive_menu(gauntlet_config_t *config, const char *config_path)
 
         switch (choice) {
             case 1U:
-                config_print(config);
+                gauntlet_message_ui_encrypt(config);
                 break;
             case 2U:
-                settings_menu(config);
+                gauntlet_message_ui_decrypt();
                 break;
             case 3U:
-                (void)save_current_config(config_path, config);
+                config_print(config);
                 break;
             case 4U:
+                settings_menu(config);
+                break;
+            case 5U:
+                (void)save_current_config(config_path, config);
+                break;
+            case 6U:
                 config_set_defaults(config);
                 (void)puts("Defaults restored in memory. Save to make them persistent.");
                 break;
@@ -451,6 +468,13 @@ static void interactive_menu(gauntlet_config_t *config, const char *config_path)
 
 int main(int argc, char **argv)
 {
+    int crypto_handled = 0;
+    int crypto_result = crypto_cli_dispatch(argc, argv, &crypto_handled);
+
+    if (crypto_handled) {
+        return crypto_result;
+    }
+
     gauntlet_config_t config;
     char config_path[PATH_BUFFER_SIZE];
     char error[256] = {0};
