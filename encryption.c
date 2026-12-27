@@ -1,69 +1,174 @@
+
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+
 #define MAX_INT 50
-int power1(prime1);
-int power2(prime2);
-int mult(prime1, prime2);
-int message(enter_num);
-int encrypt(message);
-int main(){
-    int prime1;
-    int prime2;
+
+// Function declarations
+int is_prime(int n);
+int power1(int prime1);
+int power2(int prime2);
+int mult(int num1, int num2);
+int message(char input[], int encoded[]);
+void encrypt(int encoded[], int length, int prime_mult);
+
+int main(void) {
+
+    int prime1 = 0;
+    int prime2 = 0;
+
     int prime_sq1;
     int prime_sq2;
-    int prime_mult
-    char message[MAX_INT] = '\0';
-    prime1 = prime2 = 0;
-    prime_sq1 = prime_sq2 = 0;
-    printf("Gauntlet ver1 encryption---\n");
-    while (strlen(prime1) = 0 || strlen(prime2) ==0){
-        printf("enter prime (first): ");
-        scanf("%d", %prime1);
-        printf("enter prime (second): ");
-        scanf("%d", &prime2);
-    }
-    //printf("enter your message: ");
-    //fgets(message, stdin);
-    //message[strlen(message - 1)] = '\0';
-    message();
+    int prime_mult;
+
+    char input[MAX_INT];
+    int encoded[MAX_INT] = {0};
+
+    int length;
+
+    printf("================================\n");
+    printf("       GAUNTLET ENCRYPTION\n");
+    printf("================================\n");
+
+    // Prime input
+    do {
+        printf("Enter first prime: ");
+
+        if (scanf("%d", &prime1) != 1) {
+            printf("Invalid input.\n");
+            return 1;
+        }
+
+        if (!is_prime(prime1)) {
+            printf("Number is not prime. Try again.\n");
+        }
+
+    } while (!is_prime(prime1));
+
+    do {
+        printf("Enter second prime: ");
+
+        if (scanf("%d", &prime2) != 1) {
+            printf("Invalid input.\n");
+            return 1;
+        }
+
+        if (!is_prime(prime2)) {
+            printf("Number is not prime. Try again.\n");
+        }
+
+    } while (!is_prime(prime2));
+
+    // Clear input buffer
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF);
+
+    // Message input
+    length = message(input, encoded);
+
+    // Prime calculations
     prime_sq1 = power1(prime1);
     prime_sq2 = power2(prime2);
-    printf("square of prime1: %d", prime_sq1);
-    printf("square of prime2: %d", prime_sq2);
+
+    printf("\nPrime 1 squared: %d\n", prime_sq1);
+    printf("Prime 2 squared: %d\n", prime_sq2);
+
     prime_mult = mult(prime_sq1, prime_sq2);
-    printf("the mult of both primes is: %d", prime_mult);
-    encrypt(message);
-    printf("encrypted string is: %d", encrypt);
+
+    printf("Prime multiplication: %d\n", prime_mult);
+
+    // Display substitution
+    printf("\nAlphabet substitution:\n");
+
+    for (int i = 0; i < length; i++) {
+        printf("%d ", encoded[i]);
+    }
+
+    printf("\n");
+
+    // Encryption
+    encrypt(encoded, length, prime_mult);
+
+    printf("\nEncrypted message:\n");
+
+    for (int i = 0; i < length; i++) {
+        printf("%d ", encoded[i]);
+    }
+
+    printf("\n");
+
     return 0;
 }
 
-int power(prime1){
-    b = prime1 * prime1;
-    return b;
+// Prime validation
+int is_prime(int n) {
+
+    if (n < 2)
+        return 0;
+
+    for (int i = 2; i <= n / i; i++) {
+        if (n % i == 0)
+            return 0;
+    }
+
+    return 1;
 }
-int power2(prime2){
-    d = prime2 *prime2;
-    return d;
+
+// Square first prime
+int power1(int prime1) {
+    return prime1 * prime1;
 }
-int mult(prime_sq1, prime_sq2){
-    c = num1 * num2;
-    return c;
+
+// Square second prime
+int power2(int prime2) {
+    return prime2 * prime2;
 }
-int message(){
-    printf("which message do you want encoded? [hi, lol] (1, 2): ");
-    switch{
-        case 1{
-            return 91;
-            break;
+
+// Multiply squared primes
+int mult(int num1, int num2) {
+    return num1 * num2;
+}
+
+// Read and encode message
+int message(char input[], int encoded[]) {
+
+    printf("\nEnter your message: ");
+
+    if (fgets(input, MAX_INT, stdin) == NULL)
+        return 0;
+
+    int length = strcspn(input, "\n");
+    input[length] = '\0';
+
+    for (int i = 0; i < length; i++) {
+
+        if (isalpha((unsigned char)input[i])) {
+
+            encoded[i] = tolower((unsigned char)input[i]) - 'a' + 1;
+
         }
-        case 2{
-            return 81;
-            break;
+        else if (input[i] == ' ') {
+
+            encoded[i] = 0;
+
+        }
+        else {
+
+            encoded[i] = 0;
+
         }
     }
-}
-int encrypt(message, prime_mult){
-    encrypt_to = message * prime_mult;
-    return encrypt_to;
 
+    return length;
+}
+
+// Encryption
+void encrypt(int encoded[], int length, int prime_mult) {
+
+    for (int i = 0; i < length; i++) {
+
+        encoded[i] = encoded[i] * prime_mult;
+
+    }
 }
