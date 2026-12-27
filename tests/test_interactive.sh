@@ -19,9 +19,13 @@ hi this is a test
 INPUT
 )
 
-printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "Plaintext bytes as hex (17 bytes):" >/dev/null
+KEY_FILE="$HOME_DIR/.gauntlet/gauntlet-256.key"
+
+printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "Plaintext as hexadecimal (17 bytes; display only, not encryption):" >/dev/null
 printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "6869207468697320697320612074657374" >/dev/null
-printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "No matching key found. Generated a new key:" >/dev/null
+printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "No matching key found. Generated a new key file:" >/dev/null
+printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "Using key: $KEY_FILE (256-bit, 32 bytes)" >/dev/null
+printf '%s\n' "$ENCRYPT_OUTPUT" | grep -F "Encrypting 17 plaintext bytes with 32 rounds..." >/dev/null
 
 ENVELOPE=$(printf '%s\n' "$ENCRYPT_OUTPUT" | awk '/Experimental encrypted envelope \(hex\)/ { getline; print; exit }')
 if [ -z "$ENVELOPE" ]; then
@@ -29,7 +33,6 @@ if [ -z "$ENVELOPE" ]; then
     exit 1
 fi
 
-KEY_FILE="$HOME_DIR/.gauntlet/gauntlet-256.key"
 [ -f "$KEY_FILE" ]
 [ "$(stat -c '%a' "$KEY_FILE")" = "600" ]
 [ "$(wc -c < "$KEY_FILE" | tr -d ' ')" = "32" ]
@@ -40,6 +43,7 @@ $ENVELOPE
 0
 INPUT
 )
+printf '%s\n' "$DECRYPT_OUTPUT" | grep -F "Using key: $KEY_FILE (256-bit, 32 bytes)" >/dev/null
 printf '%s\n' "$DECRYPT_OUTPUT" | grep -F "Decrypted bytes (UNVERIFIED; no authentication is implemented):" >/dev/null
 printf '%s\n' "$DECRYPT_OUTPUT" | grep -F "hi this is a test" >/dev/null
 
@@ -50,6 +54,6 @@ second message
 0
 INPUT
 )
-printf '%s\n' "$REUSE_OUTPUT" | grep -F "Found existing key:" >/dev/null
+printf '%s\n' "$REUSE_OUTPUT" | grep -F "Found existing key file:" >/dev/null
 
 printf '[PASS] interactive text encryption, automatic key creation, decryption, and key reuse\n'

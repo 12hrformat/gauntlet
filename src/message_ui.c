@@ -148,16 +148,19 @@ static int parse_key_size(const char *text, unsigned int default_bits, unsigned 
     return 1;
 }
 
-static void print_key_result(const char *path, int was_created, int was_imported)
+static void print_key_result(const char *path, unsigned int key_size_bits,
+                             int was_created, int was_imported)
 {
     if (was_created) {
-        (void)printf("No matching key found. Generated a new key: %s\n", path);
+        (void)printf("No matching key found. Generated a new key file: %s\n", path);
     } else if (was_imported) {
         (void)printf("Found ./gauntlet.key and imported it into private storage: %s\n", path);
     } else {
-        (void)printf("Found existing key: %s\n", path);
+        (void)printf("Found existing key file: %s\n", path);
     }
-    (void)puts("Key material is stored locally with owner-only permissions.");
+    (void)printf("Using key: %s (%u-bit, %u bytes)\n",
+                 path, key_size_bits, key_size_bits / 8U);
+    (void)puts("Key material stays local and is stored with owner-only permissions.");
 }
 
 void gauntlet_message_ui_encrypt(const gauntlet_config_t *config)
@@ -193,7 +196,8 @@ void gauntlet_message_ui_encrypt(const gauntlet_config_t *config)
         return;
     }
 
-    (void)printf("Plaintext bytes as hex (%zu bytes):\n", message_length);
+    (void)printf("Plaintext as hexadecimal (%zu bytes; display only, not encryption):\n",
+                 message_length);
     print_hex((const unsigned char *)message, message_length);
 
     (void)printf("Key sizes: 128, 192, 256 bits. Press Enter for default (%u): ",
@@ -213,8 +217,9 @@ void gauntlet_message_ui_encrypt(const gauntlet_config_t *config)
         return;
     }
 
-    print_key_result(key_path, was_created, was_imported);
-    (void)printf("Using %u rounds from configuration.\n", config->rounds);
+    print_key_result(key_path, key_size_bits, was_created, was_imported);
+    (void)printf("Encrypting %zu plaintext bytes with %u rounds...\n",
+                 message_length, config->rounds);
 
     if (!gauntlet_message_encrypt((const unsigned char *)message, message_length,
                                   key, key_length, config->rounds,
@@ -281,7 +286,9 @@ void gauntlet_message_ui_decrypt(void)
         clear_memory(key, sizeof(key));
         return;
     }
-    (void)printf("Using key: %s\n", key_path);
+    (void)printf("Using key: %s (%u-bit, %u bytes)\n",
+                 key_path, key_size_bits, key_size_bits / 8U);
+    (void)printf("Decrypting with %u rounds...\n", rounds);
 
     if (!gauntlet_message_decrypt(envelope, envelope_length, key, key_length,
                                   &plaintext, &plaintext_length)) {
