@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>
 
 #define MAX_INT 50
 
@@ -26,6 +27,8 @@ int main(void) {
     int encoded[MAX_INT] = {0};
 
     int length;
+
+    //clrsrc();
 
     printf("================================\n");
     printf("       GAUNTLET ENCRYPTION\n");
@@ -70,13 +73,18 @@ int main(void) {
     // Prime calculations
     prime_sq1 = power1(prime1);
     prime_sq2 = power2(prime2);
+    
+    sleep(1);
 
     printf("\nPrime 1 squared: %d\n", prime_sq1);
+    sleep(2);
     printf("Prime 2 squared: %d\n", prime_sq2);
+    sleep(2);
 
     prime_mult = mult(prime_sq1, prime_sq2);
 
     printf("Prime multiplication: %d\n", prime_mult);
+    sleep(2);
 
     // Display substitution
     printf("\nAlphabet substitution:\n");
@@ -97,6 +105,8 @@ int main(void) {
     }
 
     printf("\n");
+
+    getchar();
 
     return 0;
 }
