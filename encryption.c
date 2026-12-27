@@ -104,7 +104,7 @@ int main(void) {
         printf("%d ", encoded[i]);
     }
 
-    printf("\n");
+    printf("\nPress enter to continue.");
 
     getchar();
 
