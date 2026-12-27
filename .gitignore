@@ -1,0 +1,13 @@
+# Compiled objects
+*.o
+
+# Compiled executables
+/gauntlet
+/test_config
+
+# Build output
+/dist/
+
+# Debug output
+core
+core.*

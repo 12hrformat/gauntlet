@@ -1,0 +1,9 @@
+# Copy this file to ~/.config/gauntlet/config.conf
+# These values configure the Stage 01 interface only.
+# They do not define or guarantee cryptographic security.
+
+key_size = 256
+rounds = 32
+output_format = hex
+verbosity = normal
+interface_mode = both
